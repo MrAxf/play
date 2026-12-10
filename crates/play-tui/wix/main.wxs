@@ -128,13 +128,15 @@
                                 Source='$(var.CargoTargetBinDir)\play.exe'
                                 KeyPath='yes'/>
                         </Component>
-                        <!-- Plugin de YouTube: va junto a play.exe para que se active solo. -->
+                        <!-- Plugin de YouTube: va junto a play.exe para que se active solo. dist pasa como
+                             CargoTargetBinDir una carpeta que solo tiene play.exe, así que se
+                             toma de la salida del perfil dist para el target de Windows. -->
                         <Component Id='binary1' Guid='*'>
                             <File
                                 Id='exe1'
                                 Name='play-yt.exe'
                                 DiskId='1'
-                                Source='$(var.CargoTargetBinDir)\play-yt.exe'
+                                Source='$(var.CargoTargetDir)\x86_64-pc-windows-msvc\dist\play-yt.exe'
                                 KeyPath='yes'/>
                         </Component>
                     </Directory>
