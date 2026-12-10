@@ -1,0 +1,12 @@
+fg = "#ebdbb2"
+dim = "#928374"
+title = "#d5c4a1"
+accent = "#fabd2f"
+playing = "#b8bb26"
+border = "#504945"
+selection_fg = "#282828"
+inactive_bg = "#3c3836"
+error = "#fb4934"
+info = "#fabd2f"
+warn = "#fe8019"
+visualizer = ["#83a598", "#8ec07c", "#b8bb26", "#fabd2f", "#fe8019", "#fb4934"]

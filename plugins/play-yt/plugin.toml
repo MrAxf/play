@@ -1,0 +1,10 @@
+name = "youtube"
+command = "play-yt"
+capabilities = ["search", "browse", "resolve", "download"]
+
+# Opciones del plugin (todas opcionales). Necesita yt-dlp y ffmpeg en el PATH o aquí.
+[config]
+# yt_dlp = "C:/herramientas/yt-dlp.exe"
+# ffmpeg = "C:/herramientas/ffmpeg/bin"   # se pasa a yt-dlp como --ffmpeg-location
+# cookies_from_browser = "firefox"       # para vídeos con restricción de edad
+# search_limit = 30                      # resultados por búsqueda (por defecto, lo que pida play)

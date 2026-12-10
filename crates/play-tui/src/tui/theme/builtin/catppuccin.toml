@@ -1,0 +1,13 @@
+# Catppuccin Mocha.
+fg = "#cdd6f4"
+dim = "#6c7086"
+title = "#bac2de"
+accent = "#cba6f7"
+playing = "#a6e3a1"
+border = "#45475a"
+selection_fg = "#1e1e2e"
+inactive_bg = "#313244"
+error = "#f38ba8"
+info = "#f9e2af"
+warn = "#fab387"
+visualizer = ["#89b4fa", "#74c7ec", "#94e2d5", "#a6e3a1", "#f9e2af", "#fab387", "#f38ba8"]

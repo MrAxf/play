@@ -1,0 +1,13 @@
+# Colores ANSI del terminal: respeta su paleta.
+fg = "reset"
+dim = "darkgray"
+title = "gray"
+accent = "cyan"
+playing = "lightgreen"
+border = "darkgray"
+selection_fg = "black"
+inactive_bg = "darkgray"
+error = "lightred"
+info = "yellow"
+warn = "lightyellow"
+visualizer = ["blue", "cyan", "lightcyan", "lightgreen", "yellow", "lightred"]

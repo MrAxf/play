@@ -1,0 +1,8 @@
+# Plugin de ejemplo: repite la búsqueda como resultados. Sirve para probar el sistema de plugins.
+name = "echo"
+command = "play-echo"
+capabilities = ["search", "browse", "resolve", "download"]
+
+[config]
+# Fichero de audio que devuelve `resolve` (y que copia `download`). Sin él, no se puede reproducir.
+# file = "C:/Musica/ejemplo.flac"

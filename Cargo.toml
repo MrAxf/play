@@ -1,0 +1,66 @@
+[workspace]
+resolver = "3"
+members = ["crates/*", "plugins/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+readme = "README.md"
+keywords = ["music", "player", "tui", "terminal", "audio"]
+categories = ["multimedia::audio", "command-line-utilities"]
+repository = "https://github.com/MrAxf/play"
+
+[workspace.dependencies]
+play-core = { path = "crates/play-core" }
+play-audio = { path = "crates/play-audio" }
+play-plugin-proto = { path = "crates/play-plugin-proto" }
+play-plugin-sdk = { path = "crates/play-plugin-sdk" }
+play-plugin-host = { path = "crates/play-plugin-host" }
+anyhow = "1"
+thiserror = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tracing = "0.1"
+rodio = { version = "0.23", default-features = false, features = ["playback"] }
+symphonia = { version = "0.6.1", default-features = false, features = ["all", "opt-simd"] }
+symphonia-opus = "0.1"
+crossbeam-channel = "0.5"
+clap = { version = "4", features = ["derive"] }
+directories = "6"
+rusqlite = { version = "0.43", features = ["bundled", "functions"] }
+rusqlite_migration = "2.9"
+lofty = "0.26"
+nucleo-matcher = "0.3"
+walkdir = "3"
+notify = "9"
+notify-debouncer-full = "0.8"
+toml = "1"
+unicode-normalization = "0.1"
+tempfile = "3"
+fastrand = "2"
+ureq = { version = "3", default-features = false, features = ["rustls"] }
+
+# Config for 'dist'
+[workspace.metadata.dist]
+# The preferred dist version to use in CI (Cargo.toml SemVer syntax)
+cargo-dist-version = "0.34.0"
+# CI backends to support
+ci = "github"
+# The installers to generate for each app
+installers = ["shell", "powershell"]
+# Target platforms to build apps for (Rust target-triple syntax)
+targets = ["aarch64-apple-darwin", "x86_64-apple-darwin", "x86_64-unknown-linux-gnu", "x86_64-pc-windows-msvc"]
+# Path that installers should place binaries in
+install-path = "CARGO_HOME"
+# Whether to install an updater program
+install-updater = false
+
+# rodio/cpal necesitan ALSA para compilar en Linux.
+[workspace.metadata.dist.dependencies.apt]
+libasound2-dev = "*"
+
+[profile.dist]
+inherits = "release"
+lto = "thin"
+strip = true
