@@ -3,13 +3,14 @@ resolver = "3"
 members = ["crates/*", "plugins/*"]
 
 [workspace.package]
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 license = "MIT"
 readme = "README.md"
 keywords = ["music", "player", "tui", "terminal", "audio"]
 categories = ["multimedia::audio", "command-line-utilities"]
 repository = "https://github.com/MrAxf/play"
+authors = ["MrAxf"]
 
 [workspace.dependencies]
 play-core = { path = "crates/play-core" }
@@ -48,13 +49,15 @@ cargo-dist-version = "0.34.0"
 # CI backends to support
 ci = "github"
 # The installers to generate for each app
-installers = ["shell", "powershell"]
+installers = ["shell", "powershell", "msi"]
 # Target platforms to build apps for (Rust target-triple syntax)
 targets = ["aarch64-apple-darwin", "x86_64-apple-darwin", "x86_64-unknown-linux-gnu", "x86_64-pc-windows-msvc"]
 # Path that installers should place binaries in
 install-path = "CARGO_HOME"
 # Whether to install an updater program
 install-updater = false
+# main.wxs de play está editado a mano (incluye play-yt.exe): que dist no lo regenere.
+allow-dirty = ["msi"]
 
 # rodio/cpal necesitan ALSA para compilar en Linux.
 [workspace.metadata.dist.dependencies.apt]

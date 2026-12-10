@@ -4,10 +4,17 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
+authors.workspace = true
 description = "Reproductor de música para el terminal: biblioteca, cola, playlists, visualizador y plugins"
 readme.workspace = true
 keywords.workspace = true
 categories.workspace = true
+
+[package.metadata.wix]
+upgrade-guid = "D8E84559-3B9F-4FD2-9AF4-4F3F39B160A1"
+path-guid = "AE300FE6-54C6-4671-894D-25E7AF851060"
+license = false
+eula = false
 
 [[bin]]
 name = "play"

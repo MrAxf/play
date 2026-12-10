@@ -4,7 +4,12 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
+authors.workspace = true
 description = "Plugin de YouTube de play (yt-dlp + ffmpeg)"
+
+# El msi de play ya incluye play-yt.exe (crates/play-tui/wix/main.wxs).
+[package.metadata.dist]
+installers = ["shell", "powershell"]
 
 [dependencies]
 play-plugin-sdk.workspace = true
