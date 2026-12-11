@@ -183,8 +183,17 @@ pub fn parse_listing(v: &Value) -> (String, Vec<Item>) {
     }
 }
 
-/// Resultado de `--print "%(.{url,ext,http_headers,protocol})j"`.
-pub fn parse_resolve(v: &Value) -> Result<ResolveResult, RpcError> {
+/// Una URL de audio resuelta.
+#[derive(Debug, Clone)]
+pub struct Resolved {
+    pub result: ResolveResult,
+    /// Desde cuándo (s Unix) sirve YouTube la URL: con anuncios, da 403 hasta que «pasa» el
+    /// anuncio (yt-dlp espera solo al descargar; aquí hay que esperar a mano).
+    pub available_at: Option<u64>,
+}
+
+/// Resultado de `--print "%(.{url,ext,http_headers,protocol,available_at})j"`.
+pub fn parse_resolve(v: &Value) -> Result<Resolved, RpcError> {
     let url =
         str_field(v, "url").ok_or_else(|| RpcError::internal("yt-dlp no devolvió ninguna URL de audio"))?;
     if str_field(v, "protocol").is_some_and(|p| p.starts_with("m3u8")) {
@@ -202,10 +211,16 @@ pub fn parse_resolve(v: &Value) -> Result<ResolveResult, RpcError> {
                 .collect()
         })
         .unwrap_or_default();
-    Ok(ResolveResult {
-        url: url.to_string(),
-        headers,
-        format: str_field(v, "ext").map(str::to_string),
+    let available_at = v
+        .get("available_at")
+        .and_then(|a| a.as_u64().or_else(|| a.as_f64().map(|f| f.ceil() as u64)));
+    Ok(Resolved {
+        result: ResolveResult {
+            url: url.to_string(),
+            headers,
+            format: str_field(v, "ext").map(str::to_string),
+        },
+        available_at,
     })
 }
 
@@ -291,7 +306,8 @@ mod tests {
 
     #[test]
     fn resolver() {
-        let r = parse_resolve(&fixture("resolve.json")).unwrap();
+        let Resolved { result: r, available_at } = parse_resolve(&fixture("resolve.json")).unwrap();
+        assert_eq!(available_at, None);
         assert!(r.url.starts_with("https://"));
         assert_eq!(r.format.as_deref(), Some("webm"));
         assert!(r.headers.contains_key("User-Agent"));
@@ -300,6 +316,12 @@ mod tests {
         let live = serde_json::json!({"url": "https://x/a.m3u8", "protocol": "m3u8_native"});
         assert!(parse_resolve(&live).is_err());
         assert!(parse_resolve(&serde_json::json!({})).is_err());
+
+        // Con anuncio: la URL no vale hasta `available_at`.
+        let ad = serde_json::json!({"url": "https://x/a", "available_at": 1_796_972_382});
+        assert_eq!(parse_resolve(&ad).unwrap().available_at, Some(1_796_972_382));
+        let null = serde_json::json!({"url": "https://x/a", "available_at": null});
+        assert_eq!(parse_resolve(&null).unwrap().available_at, None);
     }
 
     #[test]

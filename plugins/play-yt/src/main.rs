@@ -30,10 +30,12 @@ use serde_json::Value;
 
 use crate::progress::Line;
 use crate::uri::Target;
-use crate::ytdlp::Runner;
+use crate::ytdlp::{Resolved, Runner};
 
 /// Margen con el que se da por caducada una URL resuelta.
 const EXPIRY_MARGIN: u64 = 5 * 60;
+/// Espera máxima a que YouTube sirva una URL (`available_at`); el host corta a los 30 s.
+const MAX_AVAILABLE_WAIT: Duration = Duration::from_secs(20);
 /// Máximo de elementos al abrir una playlist o un canal.
 const BROWSE_LIMIT: u32 = 500;
 /// Cada cuánto se mira si han cancelado una descarga.
@@ -49,7 +51,7 @@ struct Settings {
 struct YouTube {
     settings: Mutex<Option<Settings>>,
     /// `id → (resultado, caduca en s Unix)`.
-    resolved: Mutex<HashMap<String, (ResolveResult, u64)>>,
+    resolved: Mutex<HashMap<String, (Resolved, u64)>>,
     /// Procesos de descargas en curso (para matarlos al cancelar o al salir).
     children: Mutex<HashMap<u64, u32>>,
 }
@@ -59,6 +61,26 @@ fn now_secs() -> u64 {
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_secs())
         .unwrap_or(0)
+}
+
+/// Cuánto falta para `available_at` (con medio segundo de margen), con tope.
+fn available_wait(available_at: Option<u64>, now: Duration) -> Option<Duration> {
+    let at = Duration::from_secs(available_at?) + Duration::from_millis(500);
+    at.checked_sub(now)
+        .filter(|d| !d.is_zero())
+        .map(|d| d.min(MAX_AVAILABLE_WAIT))
+}
+
+/// En vídeos con anuncio YouTube da 403 hasta que «pasa» el anuncio: se espera a entonces.
+fn wait_available(available_at: Option<u64>, ctx: &Context) {
+    let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default();
+    if let Some(wait) = available_wait(available_at, now) {
+        ctx.log(
+            LogLevel::Debug,
+            format!("esperando {:.1} s a que YouTube sirva el audio", wait.as_secs_f32()),
+        );
+        thread::sleep(wait);
+    }
 }
 
 fn install_hint() -> &'static str {
@@ -291,29 +313,38 @@ impl Plugin for YouTube {
         Ok(BrowseResult { title, items })
     }
 
-    fn resolve(&self, p: ResolveParams, _ctx: &Context) -> Result<ResolveResult, RpcError> {
+    fn resolve(&self, p: ResolveParams, ctx: &Context) -> Result<ResolveResult, RpcError> {
         let Some(Target::Video(id)) = uri::parse(&p.uri) else {
             return Err(RpcError::invalid_params(format!("no es un vídeo: {}", p.uri)));
         };
-        if let Some((r, expires)) = self.resolved.lock().unwrap().get(&id)
-            && *expires > now_secs() + EXPIRY_MARGIN
-        {
-            return Ok(r.clone());
-        }
-        let url = uri::video_url(&id);
-        let v = self.runner()?.json(&[
-            "--no-playlist",
-            "-f",
-            "bestaudio[acodec=opus]/bestaudio",
-            "--print",
-            "%(.{url,ext,http_headers,protocol})j",
-            &url,
-        ])?;
-        let r = ytdlp::parse_resolve(&v)?;
-        // Sin `expire` se cachea una hora.
-        let expires = ytdlp::expire_of(&r.url).unwrap_or(now_secs() + 3600);
-        self.resolved.lock().unwrap().insert(id, (r.clone(), expires));
-        Ok(r)
+        let cached = self
+            .resolved
+            .lock()
+            .unwrap()
+            .get(&id)
+            .filter(|(_, expires)| *expires > now_secs() + EXPIRY_MARGIN)
+            .map(|(r, _)| r.clone());
+        let r = match cached {
+            Some(r) => r,
+            None => {
+                let url = uri::video_url(&id);
+                let v = self.runner()?.json(&[
+                    "--no-playlist",
+                    "-f",
+                    "bestaudio[acodec=opus]/bestaudio",
+                    "--print",
+                    "%(.{url,ext,http_headers,protocol,available_at})j",
+                    &url,
+                ])?;
+                let r = ytdlp::parse_resolve(&v)?;
+                // Sin `expire` se cachea una hora.
+                let expires = ytdlp::expire_of(&r.result.url).unwrap_or(now_secs() + 3600);
+                self.resolved.lock().unwrap().insert(id, (r.clone(), expires));
+                r
+            }
+        };
+        wait_available(r.available_at, ctx);
+        Ok(r.result)
     }
 
     fn download(&self, p: DownloadParams, ctx: &Context) -> Result<DownloadResult, RpcError> {
@@ -450,6 +481,15 @@ mod tests {
         assert!(format_args("opus").unwrap().contains(&"opus"));
         assert!(!format_args("best").unwrap().contains(&"--audio-format"));
         assert!(format_args("wav").is_err());
+    }
+
+    #[test]
+    fn espera_a_que_la_url_este_disponible() {
+        let now = Duration::from_secs(1000);
+        assert_eq!(available_wait(None, now), None);
+        assert_eq!(available_wait(Some(900), now), None);
+        assert_eq!(available_wait(Some(1004), now), Some(Duration::from_millis(4500)));
+        assert_eq!(available_wait(Some(5000), now), Some(MAX_AVAILABLE_WAIT));
     }
 
     #[test]
